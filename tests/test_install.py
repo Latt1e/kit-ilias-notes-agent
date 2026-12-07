@@ -1,6 +1,7 @@
 """install.py: full install, --code-only keeps translated files, settings and course tables are never overwritten."""
 import shutil
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -18,14 +19,22 @@ class Install(unittest.TestCase):
             vault = Path(tmp)
             settings = vault / ".claude/skills/course-consolidate/settings.toml"
             marker = settings.with_name(".text-only")
-            with patch("builtins.input", side_effect=["2", "2", "3", "1", "1"]):
+            with patch("builtins.input", side_effect=["2", "3", "2", "2", "3", "1", "1"]):
                 self.assertEqual(inst.wizard(vault), 0)
             self.assertTrue(marker.exists())
             self.assertIn('language = "zh"', settings.read_text(encoding="utf-8"))
+            sync = vault / ".claude/skills/ilias-sync/settings.toml"
+            preferences = tomllib.loads(sync.read_text(encoding="utf-8"))
+            self.assertEqual(preferences["language"], "zh")
+            self.assertEqual(preferences["note_language"], "English")
+            self.assertEqual(preferences["link_style"], "obsidian")
+            table = sync.parent / "courses/WS2026.toml"
+            self.assertFalse(tomllib.loads(table.read_text(encoding="utf-8")).get("course"))
             mineru.assert_not_called()
             with patch("builtins.input", side_effect=["1", "1", "2", "2"]), patch.object(inst, "detect_memory_gib", return_value=32):
                 self.assertEqual(inst.wizard(vault), 0)
             mineru.assert_called_once()
+            self.assertEqual(tomllib.loads(sync.read_text(encoding="utf-8")), preferences)
             self.assertFalse(marker.exists())
             self.assertIn('language = "zh"', settings.read_text(encoding="utf-8"))
 

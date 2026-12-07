@@ -36,8 +36,9 @@ def vault_index(courses_dir: Path) -> dict[int, list[Path]]:
     """Existing PDFs grouped by file size (compare sizes first; hash only when sizes match)."""
     idx: dict[int, list[Path]] = {}
     for p in courses_dir.rglob("*"):
-        if p.is_file() and p.suffix.lower() == ".pdf" and not (SKIP_DIRS & set(p.parts)) \
-                and not any(part.startswith(".") for part in p.parts):
+        parts = p.relative_to(courses_dir).parts
+        if p.is_file() and p.suffix.lower() == ".pdf" and not SKIP_DIRS.intersection(parts) \
+                and not any(part.startswith(".") for part in parts):
             idx.setdefault(p.stat().st_size, []).append(p)
     return idx
 

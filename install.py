@@ -119,6 +119,18 @@ def wizard(vault):
     def msg(en, cn):
         return cn if zh else en
 
+    config = vault / ".claude/skills"
+    sync_settings = config / "ilias-sync/settings.toml"
+    new_sync_settings = not sync_settings.exists()
+    if new_sync_settings:
+        languages = {"1": "course", "2": "中文", "3": "English", "4": "Deutsch"}
+        note_language = languages[choose(
+            msg("Note language: 1 Follow each course's slides   2 中文   3 English   4 Deutsch [1/2/3/4]",
+                "笔记正文语言：1 跟随各门课的讲义   2 中文   3 English   4 Deutsch [1/2/3/4]"), languages)]
+        link_style = "obsidian" if choose(
+            msg("Note links: 1 Standard Markdown   2 Obsidian wikilinks [1/2]",
+                "笔记链接格式：1 标准 Markdown   2 Obsidian 双链 [1/2]"), {"1", "2"}) == "2" else "markdown"
+
     print(msg("Computer:", "电脑系统："), platform.system(), platform.machine())
     inspect = choose(msg("Check installed memory automatically? 1 Yes   2 Enter manually [1/2]",
                          "自动检测电脑内存？ 1 自动检测   2 手动填写 [1/2]"), {"1", "2"})
@@ -147,13 +159,17 @@ def wizard(vault):
         prepare_env(root / "ilias-sync/venv", ["-r", SRC / "ilias-sync/requirements.lock"])
         if mode == "2":
             setup_mineru(root / "mineru/venv")
-        config = vault / ".claude/skills"
         new_settings = [config / skill / "settings.toml" for skill in SKILLS
                         if not (config / skill / "settings.toml").exists()]
         install(vault)
-        if zh:
-            for path in new_settings:
-                path.write_text(path.read_text(encoding="utf-8").replace('language = "en"', 'language = "zh"', 1), encoding="utf-8")
+        for path in new_settings:
+            settings = path.read_text(encoding="utf-8")
+            if zh:
+                settings = settings.replace('language = "en"', 'language = "zh"', 1)
+            if path == sync_settings:
+                settings = settings.replace('note_language = "course"', f'note_language = "{note_language}"', 1)
+                settings = settings.replace('link_style = "markdown"', f'link_style = "{link_style}"', 1)
+            path.write_text(settings, encoding="utf-8")
         marker = config / "course-consolidate" / ".text-only"
         if mode == "1":
             marker.touch()
