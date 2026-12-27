@@ -11,7 +11,7 @@ from isync import neu_sort
 
 class Sort(unittest.TestCase):
     def setUp(self):
-        self.v = Path(tempfile.mkdtemp())
+        self.v = Path(tempfile.mkdtemp(prefix=".vault-"))
         self.addCleanup(shutil.rmtree, self.v)
         self.c = self.v / "Courses/Kurs"
         (self.c / "_neu").mkdir(parents=True)
