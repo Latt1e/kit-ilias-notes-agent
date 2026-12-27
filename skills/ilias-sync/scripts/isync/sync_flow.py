@@ -10,7 +10,7 @@ from pathlib import Path
 from .i18n import L
 from . import config, edition, layout, manifest_bridge, md_convert, neu_sort, plan, pferd_report, scan, state
 from .apply_run import apply_course
-from .included import drop_contained_tasks
+from .included import drop_click_builds, drop_contained_tasks
 from .classify import classify, classify_rules, source_of
 from .cli_pferd import explain, lock_and_render, run_id
 from .config import Config, ConfigError, _rel_ok, setting
@@ -87,6 +87,8 @@ def course_plan(cfg: Config, c, st: dict, fetch_ok: bool, titles: set[str] | Non
                       f"Courses/{c.local_folder}", args.reimport_dismissed)
         cp.entries = plan.build_entries(items, c, lay, rules)
         drop_contained_tasks(cp.entries, cfg.mirror / OUTPUT_DIRS["kit"])
+        drop_click_builds(cp.entries, cfg.mirror / OUTPUT_DIRS["kit"],
+                          [(lf.name, root / lf.rel_path) for lf in ls if lf.ext == ".pdf"])
         cp.remote_gone = plan.remote_gone(gone, snap)
         if cache is not None:
             loc = [(lf.sha256, root / lf.rel_path) for lf in ls if lf.category == "Vorlesung" and lf.ext == ".pdf"]
