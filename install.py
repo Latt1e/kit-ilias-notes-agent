@@ -114,7 +114,15 @@ def detect_memory_gib():
     return None
 
 
+def utf8_output() -> None:
+    """A piped stdout on Windows uses the ANSI code page, which cannot print Chinese; switch it to UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        if (stream.encoding or "").lower().replace("-", "") != "utf8" and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def wizard(vault):
+    utf8_output()
     zh = choose("Language / 语言   1 English   2 中文 [1/2]", {"1", "2"}) == "2"
     def msg(en, cn):
         return cn if zh else en
